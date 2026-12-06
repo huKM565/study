@@ -1,0 +1,5 @@
+nasm -f elf32 i.s -o i.o
+gcc -m32 -no-pie i.o -o i
+
+sudo pacman -S kotlin
+kotlinc Main.kt -include-runtime -d main.jar && java -jar main.jar

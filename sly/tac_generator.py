@@ -1,3 +1,10 @@
+import sys
+
+from main import KotlinLexer
+from parser import KotlinParser
+from semantic_analyzer import KotlinSemanticAnalyzer
+
+
 class Quad:
     def __init__(self, op, arg1=None, arg2=None, result=None):
         self.op = op
@@ -18,12 +25,33 @@ class TACGenerator:
     def emit(self, op, arg1=None, arg2=None, result=None):
         self.code.append(Quad(op, arg1, arg2, result))
 
-    def new_tmp(self):
+    def new_tmp(self, typ: str):
         while True:
             self.tmp_count += 1
             name = f"t{self.tmp_count}"
             if self.symbol_table.lookup(name) is None:
+                self.symbol_table.add(name, typ)
                 return name
+
+    def val_type(self, val):
+        if isinstance(val, bool):
+            return 'Boolean'
+        if isinstance(val, int):
+            return 'Int'
+        if isinstance(val, float):
+            return 'Double'
+        if isinstance(val, str):
+            if val.startswith('"'):
+                return 'String'
+            sym = self.symbol_table.lookup(val)
+            if sym is not None:
+                return sym.type
+        raise ValueError(f"Не удалось определить тип значения: {val!r}")
+
+    def est_type(self, type_a, type_b):
+        if 'Double' in (type_a, type_b):
+            return 'Double'
+        return 'Int'
 
     def new_label(self):
         self.label_count += 1
@@ -55,7 +83,8 @@ class TACGenerator:
             l_else = self.new_label()
             l_end = self.new_label()
 
-            self.gen_cond_jump(cond, l_else)
+            cond_val = self.gen_expr(cond)
+            self.emit('ifFalse', cond_val, None, l_else)
 
             for st in block:
                 self.gen_stmt(st)
@@ -84,14 +113,14 @@ class TACGenerator:
             l_end = self.new_label()
             self.emit('label', None, None, l_start)
 
-            cond_t = self.new_tmp()
+            cond_t = self.new_tmp('Boolean')
             self.emit('<=', var, end_val, cond_t)
             self.emit('ifFalse', cond_t, None, l_end)
 
             for st in block:
                 self.gen_stmt(st)
 
-            step_t = self.new_tmp()
+            step_t = self.new_tmp('Int')
             self.emit('+', var, 1, step_t)
             self.emit('=', step_t, None, var)
             self.emit('goto', None, None, l_start)
@@ -113,8 +142,9 @@ class TACGenerator:
 
         if kind in ('neg', 'not'):
             a = self.gen_expr(node[1])
-            t = self.new_tmp()
             op = 'uminus' if kind == 'neg' else '!'
+            typ = self.val_type(a) if kind == 'neg' else 'Boolean'
+            t = self.new_tmp(typ)
             self.emit(op, a, None, t)
             return t
 
@@ -122,15 +152,15 @@ class TACGenerator:
             _, op, lhs, rhs = node
             a = self.gen_expr(lhs)
             b = self.gen_expr(rhs)
-            t = self.new_tmp()
+            if kind == 'binop':
+                typ = self.est_type(self.val_type(a), self.val_type(b))
+            else:
+                typ = 'Boolean'
+            t = self.new_tmp(typ)
             self.emit(op, a, b, t)
             return t
 
         raise ValueError(f"Неизвестное выражение: {kind}")
-
-    def gen_cond_jump(self, cond, false_label):
-        cond_val = self.gen_expr(cond)
-        self.emit('ifFalse', cond_val, None, false_label)
 
 
 def format_quad(q, idx=None):
@@ -159,3 +189,31 @@ def format_quad(q, idx=None):
 def print_tac(code):
     for i, q in enumerate(code):
         print(format_quad(q, i))
+
+
+if __name__ == '__main__':
+    filename = sys.argv[1]
+
+    try:
+        with open(filename, 'r', encoding='utf-8') as f:
+            code = f.read()
+
+        lexer = KotlinLexer()
+        parser = KotlinParser()
+
+        ast = parser.parse(lexer.tokenize(code))
+
+        semantic_analyzer = KotlinSemanticAnalyzer()
+        table = semantic_analyzer.analyze(ast)
+
+        tac_generator = TACGenerator()
+        tac = tac_generator.generate(ast, table)
+
+        print('Трёхадресный код:')
+        print_tac(tac)
+
+    except FileNotFoundError:
+        print(f"Ошибка: файл '{filename}' не найден")
+    except (ValueError, SyntaxError) as e:
+        print(f'Разбор завершился с ошибками: {e}')
+        sys.exit(1)
