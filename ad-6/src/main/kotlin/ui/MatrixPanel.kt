@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,52 +39,35 @@ fun MatrixPanel(state: AppState, modifier: Modifier = Modifier) {
     val vertical = rememberScrollState()
 
     Card(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(1.dp)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Матрицы алгоритма Флойда", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MatrixView.entries.forEach { view ->
-                        FilterChip(
-                            selected = state.matrixView == view,
-                            onClick = { state.matrixView = view },
-                            label = { Text(view.title) },
-                        )
-                    }
-                }
+        Box(Modifier.fillMaxSize().padding(18.dp)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(vertical).horizontalScroll(horizontal),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Matrix(state, "Матрица расстояний D", state.floyd.distance, ::renderDistance)
+                Matrix(state, "Матрица последовательности узлов S", state.floyd.sequence, ::renderSequence)
             }
+            VerticalScrollbar(rememberScrollbarAdapter(vertical), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
+    }
+}
 
-            val source = state.source.id
-            val target = state.target.id
-            val onPath = state.floyd.path(source, target).toSet()
+@Composable
+private fun Matrix(state: AppState, title: String, values: Array<IntArray>, render: (Int, Boolean) -> String) {
+    val source = state.source.id
+    val target = state.target.id
+    val onPath = state.floyd.path(source, target).toSet()
 
-            Box(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize().verticalScroll(vertical).horizontalScroll(horizontal)) {
-                    MatrixHeader(state.platforms.map { it.id })
-                    state.platforms.forEach { row ->
-                        MatrixRow(
-                            rowId = row.id,
-                            values = state.platforms.map { col ->
-                                when (state.matrixView) {
-                                    MatrixView.DISTANCE -> renderDistance(state.floyd.distance[row.id - 1][col.id - 1], row.id == col.id)
-                                    MatrixView.SEQUENCE -> renderSequence(state.floyd.sequence[row.id - 1][col.id - 1], row.id == col.id)
-                                }
-                            },
-                            isActiveRow = row.id == source,
-                            targetCol = target,
-                            highlightCol = { col -> col == source || col == target || col in onPath },
-                        )
-                    }
-                }
-                VerticalScrollbar(rememberScrollbarAdapter(vertical), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-            }
-
-            Text(
-                when (state.matrixView) {
-                    MatrixView.DISTANCE -> "D[i][j] — длина кратчайшего пути из i в j. «∞» — пути нет, «—» — главная диагональ."
-                    MatrixView.SEQUENCE -> "S[i][j] — промежуточный узел k, через который прошёл треугольный оператор. «—» — прямое ребро либо диагональ."
-                },
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = .6f),
+    Column {
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        MatrixHeader(state.platforms.map { it.id })
+        state.platforms.forEach { row ->
+            MatrixRow(
+                rowId = row.id,
+                values = state.platforms.map { col -> render(values[row.id - 1][col.id - 1], row.id == col.id) },
+                isActiveRow = row.id == source,
+                targetCol = target,
+                highlightCol = { col -> col == source || col == target || col in onPath },
             )
         }
     }
@@ -158,6 +140,5 @@ private fun renderDistance(value: Int, diagonal: Boolean): String = when {
 
 private fun renderSequence(value: Int, diagonal: Boolean): String = when {
     diagonal -> "—"
-    value == -1 -> "—"
     else -> (value + 1).toString()
 }

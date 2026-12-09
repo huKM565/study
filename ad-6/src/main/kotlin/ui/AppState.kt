@@ -9,11 +9,6 @@ import ru.hukm.FloydResult
 import ru.hukm.Platform
 import ru.hukm.floyd
 
-enum class MatrixView(val title: String) {
-    DISTANCE("Матрица расстояний D"),
-    SEQUENCE("Матрица последовательности S"),
-}
-
 class PathLeg(val from: Platform, val to: Platform, val distance: Int, val cumulative: Int)
 
 class AppState {
@@ -26,7 +21,6 @@ class AppState {
 
     var source by mutableStateOf(platforms.first())
     var target by mutableStateOf(platforms.last())
-    var matrixView by mutableStateOf(MatrixView.DISTANCE)
 
     fun legs(from: Platform, to: Platform): List<PathLeg> {
         val path = floyd.path(from.id, to.id)

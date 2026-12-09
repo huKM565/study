@@ -19,7 +19,7 @@ class FloydResult(val size: Int, val distance: Array<IntArray>, val sequence: Ar
 
     private fun append(from: Int, to: Int, out: MutableList<Int>) {
         val k = sequence[from][to]
-        if (k == -1) {
+        if (k == to) {
             out.add(to + 1)
         } else {
             append(from, k, out)
@@ -30,7 +30,7 @@ class FloydResult(val size: Int, val distance: Array<IntArray>, val sequence: Ar
 
 fun floyd(size: Int, edges: List<Edge>): FloydResult {
     val d = Array(size) { IntArray(size) { INF } }
-    val s = Array(size) { IntArray(size) { -1 } }
+    val s = Array(size) { IntArray(size) { j -> j } }
     for (i in 0 until size) d[i][i] = 0
     for (edge in edges) {
         val a = edge.from - 1
