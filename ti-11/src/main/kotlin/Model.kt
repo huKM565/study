@@ -1,6 +1,9 @@
 package ru.hukm
 
+import java.nio.charset.Charset
 import kotlin.random.Random
+
+val MESSAGE_CHARSET: Charset = Charset.forName("windows-1251")
 
 class HammingBlock(
     val label: String,
@@ -192,27 +195,27 @@ fun blocksDataToBytes(allDataBits: List<IntArray>, originalByteCount: Int): Byte
 }
 
 fun bytesToReadablePreview(bytes: ByteArray): String {
-    val builder = StringBuilder(bytes.size)
-    for (byteValue in bytes) {
-        val code = byteValue.toInt() and 0xFF
-        if (code in 32..126) {
-            builder.append(code.toChar())
-        } else {
+    val decoded = String(bytes, MESSAGE_CHARSET)
+    val builder = StringBuilder(decoded.length)
+    for (symbol in decoded) {
+        if (symbol.code < 32 || symbol.code == 127) {
             builder.append('?')
+        } else {
+            builder.append(symbol)
         }
     }
     return builder.toString()
 }
 
 fun encodeMessage(text: String, wordSize: Int = 2): HammingEncoding {
-    val messageBytes = text.toByteArray(Charsets.UTF_8)
+    val messageBytes = text.toByteArray(MESSAGE_CHARSET)
     val blocks = mutableListOf<HammingBlock>()
     var offset = 0
 
     while (offset < messageBytes.size) {
         val chunkEnd = minOf(offset + wordSize, messageBytes.size)
         val chunkBytes = messageBytes.copyOfRange(offset, chunkEnd)
-        val label = String(chunkBytes, Charsets.UTF_8)
+        val label = String(chunkBytes, MESSAGE_CHARSET)
 
         val paddedBits = IntArray(wordSize * 8)
         for (i in chunkBytes.indices) {
@@ -285,7 +288,7 @@ fun decodeAndCorrect(encoding: HammingEncoding): HammingDecoding {
     }
 
     val restoredBytes = blocksDataToBytes(restoredDataList, encoding.originalByteCount)
-    val restoredMessage = String(restoredBytes, Charsets.UTF_8)
+    val restoredMessage = String(restoredBytes, MESSAGE_CHARSET)
 
     return HammingDecoding(
         corrections = corrections,
