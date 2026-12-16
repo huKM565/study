@@ -37,8 +37,6 @@ fun main() = application {
                     Modifier.verticalScroll(rememberScrollState()).padding(26.dp),
                     verticalArrangement = Arrangement.spacedBy(15.dp)
                 ) {
-                    Text("СПЕЦИАЛЬНЫЕ ГЛАВЫ МАТЕМАТИКИ     /     ЛР 6     /     ВАРИАНТ 9",
-                        color = accent, style = MaterialTheme.typography.labelLarge)
                     Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Calculations()
                 }
