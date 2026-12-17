@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.hukm.*
 
 @Composable
@@ -18,6 +19,7 @@ fun RegressionScreen(onTheory: () -> Unit, onExit: () -> Unit) {
     var mText by remember { mutableStateOf(DEFAULT_SAMPLE.toString()) }
     var observations by remember { mutableStateOf<List<Observation>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     val x = DoubleArray(observations.size)
     val y = DoubleArray(observations.size)
@@ -25,49 +27,80 @@ fun RegressionScreen(onTheory: () -> Unit, onExit: () -> Unit) {
         x[i] = observations[i].x
         y[i] = observations[i].millis
     }
-    val result = if (observations.size >= 2) regression(x, y) else null
+    val calculation = remember(observations) {
+        if (observations.isEmpty()) null else runCatching { regression(x, y) }
+    }
+    val result = calculation?.getOrNull()
 
     fun calculate() {
-        val m = mText.trim().toIntOrNull() ?: return
-        if (m < 2) return
+        val m = mText.trim().toIntOrNull()
+        if (m == null || m !in MIN_REGRESSION_SAMPLE..MAX_REGRESSION_SAMPLE) {
+            error = "Введите число наблюдений ($SAMPLE_RANGE)."
+            return
+        }
+        error = null
         busy = true
-        scope.launch(Dispatchers.Default) {
-            observations = runSeries(m)
-            busy = false
+        scope.launch {
+            try {
+                observations = withContext(Dispatchers.Default) { runSeries(m) }
+            } catch (e: Exception) {
+                error = e.message ?: "Не удалось провести эксперимент."
+            } finally {
+                busy = false
+            }
         }
     }
 
     fun save() {
         if (observations.isEmpty()) return
         val file = chooseFile("Сохранение данных", true, "series.txt") ?: return
-        saveObservations(file, observations)
+        runCatching { saveObservations(file, observations) }
+            .onFailure { error = "Не удалось сохранить данные: ${it.message}" }
     }
 
     fun load() {
         val file = chooseFile("Загрузка данных", false, "series.txt") ?: return
-        val loaded = loadObservations(file)
-        observations = loaded
-        mText = loaded.size.toString()
+        runCatching {
+            val loaded = loadObservations(file)
+            regression(loaded.map { it.x }.toDoubleArray(), loaded.map { it.millis }.toDoubleArray())
+            loaded
+        }.onSuccess { loaded ->
+            observations = loaded
+            mText = loaded.size.toString()
+            error = null
+        }.onFailure { error = "Не удалось загрузить данные: ${it.message}" }
     }
 
-    fun show(value: Double?, digits: Int) = if (value == null) "" else format(value, digits)
+    fun show(value: Double?, digits: Int) = when {
+        value == null -> ""
+        !value.isFinite() -> "Не определён"
+        else -> format(value, digits)
+    }
 
-    val equationText = if (result != null) "y = ${format(result.a0, 6)} + ${format(result.a1, 6)} · x" else ""
+    val equationText = if (result != null) {
+        "y = ${format(result.a0, 6)} + ${format(result.a1, 6)} · x ± ${format(result.delta, 6)}"
+    } else ""
 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title("Оценивание коэффициентов уравнения связи")
+        val message = error ?: calculation?.exceptionOrNull()?.message
+        if (message != null) Text(message, color = MaterialTheme.colorScheme.error)
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(
                 Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Field("Объём выборки", mText, Modifier.width(220.dp)) { mText = it }
+                Field("Объём выборки ($SAMPLE_RANGE)", mText, Modifier.width(240.dp)) { mText = it; error = null }
                 Caption("Исходные статистические данные")
                 DataTable(
                     headers = listOf("Номер", "n", "x = n² / 10⁶", "Время y, мс", "x²", "x·y"),
                     weights = listOf(0.6f, 0.8f, 1f, 1f, 1.1f, 1.1f),
                     rowCount = observations.size,
-                    modifier = Modifier.fillMaxWidth().height(220.dp)
+                    modifier = Modifier.fillMaxWidth().height(270.dp),
+                    totals = result?.let {
+                        listOf("Итого", "", format(it.sumX, 4), format(it.sumY, 3),
+                            format(it.sumXX, 4), format(it.sumXY, 4))
+                    }
                 ) { row, col ->
                     val o = observations[row]
                     when (col) {
@@ -88,11 +121,25 @@ fun RegressionScreen(onTheory: () -> Unit, onExit: () -> Unit) {
                     ReadOnlyField("a0", show(result?.a0, 6), Modifier.weight(1f))
                     ReadOnlyField("a1", show(result?.a1, 6), Modifier.weight(1f))
                 }
-                ReadOnlyField("Уравнение связи", equationText)
+                ReadOnlyField("Уравнение связи с интервалом (95 %)", equationText)
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Caption("Доверительный интервал, 95 % (α = 0,05)")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ReadOnlyField("Δ, мс", show(result?.delta, 6), Modifier.weight(1f))
+                    ReadOnlyField("t Стьюдента", show(result?.student, 6), Modifier.weight(1f))
+                    ReadOnlyField("f = m − 2", result?.degreesOfFreedom?.toString() ?: "", Modifier.weight(1f))
+                }
+                if (result != null) {
+                    Text("Среднее x = ${show(result.meanX, 4)}     Среднее y = ${show(result.meanY, 4)} мс\n" +
+                        "Sx = ${show(result.sx, 6)}     Sy = ${show(result.sy, 6)} мс     Δ = t · Sy / √m",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
                 Caption("Точечный график и график уравнения связи")
                 RegressionChart(x, y, result, Modifier.fillMaxWidth().weight(1f))
+                Text("По горизонтали x = n² / 10⁶, по вертикали время в мс.\n" +
+                    "Красные точки — замеры, зелёная линия — расчёт, пунктир — границы интервала.",
+                    style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ReadOnlyField("Коэффициент корреляции", show(result?.correlation, 6), Modifier.weight(1f))
                     ReadOnlyField("Коэффициент детерминации", show(result?.determination, 6), Modifier.weight(1f))
@@ -105,7 +152,7 @@ fun RegressionScreen(onTheory: () -> Unit, onExit: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Button({ calculate() }, Modifier.weight(1f).height(52.dp), enabled = !busy) { Text("Расчёт") }
-            OutlinedButton({ observations = emptyList() }, Modifier.weight(1f).height(52.dp), enabled = !busy) { Text("Очистка") }
+            OutlinedButton({ observations = emptyList(); error = null }, Modifier.weight(1f).height(52.dp), enabled = !busy) { Text("Очистка") }
             OutlinedButton({ save() }, Modifier.weight(1f).height(52.dp), enabled = !busy) { Text("Сохранить") }
             OutlinedButton({ load() }, Modifier.weight(1f).height(52.dp), enabled = !busy) { Text("Загрузить") }
             OutlinedButton(onTheory, Modifier.weight(1f).height(52.dp)) { Text("МНК") }

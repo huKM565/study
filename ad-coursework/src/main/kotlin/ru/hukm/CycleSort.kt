@@ -36,7 +36,7 @@ private fun findPosition(a: DoubleArray, cycleStart: Int, item: Double, counter:
     var pos = cycleStart
     for (i in cycleStart + 1 until a.size) {
         counter.comparisons++
-        if (a[i] < item) {
+        if (item > a[i]) {
             pos++
         }
     }
@@ -74,26 +74,29 @@ fun cycleSortRanked(a: DoubleArray): SortStats {
 fun cycleSortLogistic(a: DoubleArray, mean: Double, scale: Double): SortStats {
     val counter = Counter()
     val n = a.size
-    val bucketCount = maxOf(1, n / 8)
-    val buckets = Array(bucketCount) { mutableListOf<Int>() }
+    val buckets = Array(n) { mutableListOf<Int>() }
     for (i in 0 until n) {
         val prob = logisticCdf(a[i], mean, scale)
-        var b = (prob * bucketCount).toInt()
-        if (b >= bucketCount) b = bucketCount - 1
+        var b = (prob * n).toInt()
+        if (b >= n) b = n - 1
         buckets[b].add(i)
     }
     val target = IntArray(n)
-    var rank = 0
-    for (b in 0 until bucketCount) {
+    var before = 0
+    for (b in 0 until n) {
         val bucket = buckets[b]
-        bucket.sortWith { i, j ->
-            counter.comparisons++
-            a[i].compareTo(a[j])
-        }
         for (index in bucket) {
+            var rank = before
+            for (other in bucket) {
+                if (other == index) continue
+                counter.comparisons++
+                if (a[other] < a[index] || a[other] == a[index] && other < index) {
+                    rank++
+                }
+            }
             target[index] = rank
-            rank++
         }
+        before += bucket.size
     }
     placeCycles(a, target, counter)
     return SortStats(counter.comparisons, counter.writes)

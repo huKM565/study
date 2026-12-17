@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.*
 import androidx.compose.ui.unit.*
@@ -34,12 +35,15 @@ fun RegressionChart(x: DoubleArray, y: DoubleArray, regression: Regression?, mod
 
             val gridSteps = 5
             val maxX = if (x.isEmpty()) 1.0 else x.max() * 1.05
-            val maxY = if (y.isEmpty()) 1.0 else y.max() * 1.05
+            val lowBound = regression?.let { minOf(it.predict(0.0), it.predict(maxX)) - it.delta } ?: 0.0
+            val highBound = regression?.let { maxOf(it.predict(0.0), it.predict(maxX)) + it.delta } ?: 0.0
+            val minY = minOf(0.0, lowBound) * 1.05
+            val maxY = maxOf(y.maxOrNull() ?: 1.0, highBound, 1e-9) * 1.05
             val stepX = maxX / gridSteps
-            val stepY = maxY / gridSteps
+            val stepY = (maxY - minY) / gridSteps
 
             fun toScreenX(v: Double) = left + (v / maxX * width).toFloat()
-            fun toScreenY(v: Double) = top + height - (v / maxY * height).toFloat()
+            fun toScreenY(v: Double) = top + height - ((v - minY) / (maxY - minY) * height).toFloat()
 
             for (i in 0..gridSteps) {
                 val gx = stepX * i
@@ -49,7 +53,7 @@ fun RegressionChart(x: DoubleArray, y: DoubleArray, regression: Regression?, mod
                 drawText(label, topLeft = Offset(sx - label.size.width / 2, top + height + 6))
             }
             for (i in 0..gridSteps) {
-                val gy = stepY * i
+                val gy = minY + stepY * i
                 val sy = toScreenY(gy)
                 drawLine(gridColor, Offset(left, sy), Offset(left + width, sy))
                 val label = measurer.measure(format(gy, 1), labelStyle)
@@ -61,6 +65,13 @@ fun RegressionChart(x: DoubleArray, y: DoubleArray, regression: Regression?, mod
 
             clipRect(left, top, left + width, top + height) {
                 if (regression != null) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+                    for (shift in listOf(-regression.delta, regression.delta)) {
+                        drawLine(ESTIMATE_COLOR,
+                            Offset(toScreenX(0.0), toScreenY(regression.predict(0.0) + shift)),
+                            Offset(toScreenX(maxX), toScreenY(regression.predict(maxX) + shift)),
+                            strokeWidth = 2f, pathEffect = dash)
+                    }
                     drawLine(LINE_COLOR, Offset(toScreenX(0.0), toScreenY(regression.predict(0.0))), Offset(toScreenX(maxX), toScreenY(regression.predict(maxX))), 3f)
                     for (i in x.indices) {
                         drawCircle(ESTIMATE_COLOR, 4f, Offset(toScreenX(x[i]), toScreenY(regression.predict(x[i]))))

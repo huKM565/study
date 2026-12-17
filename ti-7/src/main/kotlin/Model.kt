@@ -4,6 +4,7 @@ class HuffmanResult(
     val freq: Map<Char, Int>,
     val codes: Map<Char, String>,
     val encoded: String,
+    val root: Node?,
 )
 
 class Node(
@@ -92,5 +93,6 @@ fun encode(text: String): HuffmanResult {
         freq = freq,
         codes = codes,
         encoded = encodedMessage,
+        root = root,
     )
 }

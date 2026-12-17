@@ -69,6 +69,7 @@ fun DataTable(
     weights: List<Float>,
     rowCount: Int,
     modifier: Modifier = Modifier,
+    totals: List<String>? = null,
     cell: (row: Int, column: Int) -> String
 ) {
     OutlinedCard(modifier) {
@@ -79,12 +80,20 @@ fun DataTable(
                 }
             }
             HorizontalDivider()
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 items(rowCount) { row ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) {
                         for (col in headers.indices) {
                             Text(cell(row, col), Modifier.weight(weights[col]), fontSize = 13.sp)
                         }
+                    }
+                }
+            }
+            if (totals != null) {
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    for (col in headers.indices) {
+                        Text(totals[col], Modifier.weight(weights[col]), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

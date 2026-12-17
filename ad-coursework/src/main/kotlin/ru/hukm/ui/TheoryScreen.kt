@@ -82,6 +82,9 @@ fun TheoryScreen(onExit: () -> Unit) {
                 """.trimIndent()
             )
         }
+        Text("Δ = t(0,975; m − 2) · Sy / √m.\n" +
+            "Доверительная вероятность 95 %, α = 0,05, f = m − 2; y = a₀ + a₁ · x ± Δ.",
+            Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 16.sp)
         OutlinedButton(onExit, Modifier.fillMaxWidth().height(52.dp)) { Text("Выход") }
     }
 }

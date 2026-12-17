@@ -126,7 +126,7 @@ fun NumberField(label: String, value: String, onValueChange: (String) -> Unit) {
 @Composable
 fun GraphLegend() {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Исходный", color = Color(0xFF008000))
+        Text("Исходный", color = Color.Yellow)
         Text("Отсчёты", color = Color.Red)
         Text("Восстановленный", color = Color.Blue)
     }
@@ -179,7 +179,7 @@ fun SignalPlot(result: Conversion, scale: Double, modifier: Modifier) {
             end = Offset(0f, size.height),
         )
 
-        drawCurve(result.originalPoints, Color(0xFF008000), 3f)
+        drawCurve(result.originalPoints, Color.Yellow, 3f)
 
         for (sample in result.samplePoints) {
             val coordinates = position(sample)

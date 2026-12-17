@@ -13,10 +13,11 @@ fun main() {
         println("Vetka else")
     }
 
-    for (j in 0..(10 + 2)) {
+   for (j in 1..(10 + 1)) {
         if (j != 9 && a < 10000) {
             println("Hello")
             println("Loop")
         }
+        i = i + 1;
     }
 }

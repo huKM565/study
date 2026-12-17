@@ -63,7 +63,10 @@ fun compareVersions(): List<ComparisonRow> {
     return rows
 }
 
-const val DEFAULT_SAMPLE = 25
+const val MIN_REGRESSION_SAMPLE = 10
+const val MAX_REGRESSION_SAMPLE = 15
+const val DEFAULT_SAMPLE = 12
+const val SAMPLE_RANGE = "$MIN_REGRESSION_SAMPLE–$MAX_REGRESSION_SAMPLE"
 const val MIN_SIZE = 1_000
 const val MAX_SIZE = 20_000
 
@@ -73,6 +76,9 @@ class Observation(val n: Int, val millis: Double) {
 }
 
 fun runSeries(m: Int): List<Observation> {
+    require(m in MIN_REGRESSION_SAMPLE..MAX_REGRESSION_SAMPLE) {
+        "Допустимый объём выборки — $SAMPLE_RANGE наблюдений."
+    }
     warmUp()
     val sizes = IntArray(m)
     for (i in 0 until m) {

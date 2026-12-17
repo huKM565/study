@@ -3,6 +3,8 @@ package ru.hukm
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ModelTest {
@@ -14,6 +16,17 @@ class ModelTest {
             'в' to 1, 'д' to 3, 'ё' to 1, 'т' to 1, 'н' to 2, 'о' to 3,
             'а' to 2, 'р' to 1, 'г' to 1, '.' to 1), result.freq)
         assertEquals(100, result.encoded.length)
+        val root = assertNotNull(result.root)
+        assertEquals(text.length, root.freq)
+        for ((symbol, code) in result.codes) {
+            var node = root
+            for (bit in code) {
+                node = assertNotNull(if (bit == '0') node.left else node.right)
+            }
+            assertEquals(symbol, node.symbol)
+            assertNull(node.left)
+            assertNull(node.right)
+        }
         assertTrue(result.encoded.all { it == '0' || it == '1' })
         for ((symbol, code) in result.codes) {
             assertTrue(code.isNotEmpty())
@@ -42,6 +55,9 @@ class ModelTest {
         assertEquals(mapOf('а' to 4), result.freq)
         assertEquals(mapOf('а' to "0"), result.codes)
         assertEquals("0000", result.encoded)
+        val root = assertNotNull(result.root)
+        assertEquals('а', root.symbol)
+        assertEquals(4, root.freq)
     }
 
     @Test
@@ -50,5 +66,6 @@ class ModelTest {
         assertTrue(result.freq.isEmpty())
         assertTrue(result.codes.isEmpty())
         assertEquals("", result.encoded)
+        assertNull(result.root)
     }
 }

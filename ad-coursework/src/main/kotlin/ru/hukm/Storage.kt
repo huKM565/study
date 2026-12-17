@@ -64,13 +64,19 @@ fun saveObservations(file: File, observations: List<Observation>) {
 
 fun loadObservations(file: File): List<Observation> {
     val values = readValues(file)
-    val sizeParts = values.getValue("n").split(";")
-    val times = parseArray(values.getValue("Время"))
-    val list = mutableListOf<Observation>()
-    for (i in sizeParts.indices) {
-        list.add(Observation(sizeParts[i].toInt(), times[i]))
+    val m = values.getValue("m").toInt()
+    require(m in MIN_REGRESSION_SAMPLE..MAX_REGRESSION_SAMPLE) {
+        "Допустимый объём выборки — $SAMPLE_RANGE наблюдений."
     }
-    return list
+    val sizes = values.getValue("n").split(";").map { it.toInt() }
+    val times = parseArray(values.getValue("Время"))
+    require(sizes.size == m && times.size == m) {
+        "Число размеров и замеров времени должно совпадать с объёмом выборки."
+    }
+    require(sizes.all { it > 0 } && times.all { it.isFinite() && it >= 0.0 }) {
+        "Проверьте размеры массивов и время сортировки."
+    }
+    return List(m) { Observation(sizes[it], times[it]) }
 }
 
 private fun readValues(file: File): Map<String, String> {

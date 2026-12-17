@@ -237,11 +237,12 @@ fun formatResults(signal: Signal, result: Conversion): String {
 fun findPlotScale(result: Conversion): Double {
     var maximumVoltage = 0.001
 
-    for (point in result.originalPoints) {
-        maximumVoltage = maxOf(maximumVoltage, abs(point.voltage))
-    }
-    for (point in result.restoredPoints) {
-        maximumVoltage = maxOf(maximumVoltage, abs(point.voltage))
+    val points = result.originalPoints + result.restoredPoints
+    for (point in points) {
+        val voltage = abs(point.voltage)
+        if (voltage > maximumVoltage) {
+            maximumVoltage = voltage
+        }
     }
     return maximumVoltage * 1.1
 }

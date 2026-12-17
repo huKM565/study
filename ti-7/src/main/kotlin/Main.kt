@@ -31,7 +31,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "ЛР7. Метод Хаффмана",
-        state = rememberWindowState(width = 820.dp, height = 760.dp),
+        state = rememberWindowState(width = 1100.dp, height = 760.dp),
     ) {
         MaterialTheme {
             Surface(Modifier.fillMaxSize()) {
@@ -72,13 +72,37 @@ fun HuffmanApp() {
 
         val result = codingResult
         if (result != null) {
-            Text("Символов в сообщении: ${messageText.length}; разных символов: ${result.freq.size}")
-            CodesTable(result)
-            Text("Закодированное сообщение (${result.encoded.length} бит)")
+            HuffmanOutput(result)
+        }
+    }
+}
 
-            SelectionContainer {
-                Text(result.encoded, fontFamily = FontFamily.Monospace)
+@Composable
+fun HuffmanOutput(result: HuffmanResult) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Символов в сообщении: ${result.freq.values.sum()}; разных символов: ${result.freq.size}")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(Modifier.width(250.dp)) {
+                CodesTable(result)
             }
+            val root = result.root
+            if (root != null) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Дерево Хаффмана")
+                    Text("0 — слева, 1 — справа.")
+                    HuffmanTree(result)
+                }
+            }
+        }
+        Text("Закодированное сообщение (${result.encoded.length} бит)")
+        SelectionContainer {
+            Text(result.encoded, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -96,8 +120,8 @@ fun symbolDisplayName(symbol: Char): String {
 fun CodesTable(result: HuffmanResult) {
     Text("Таблица кодов")
     Row {
-        Text("Символ", Modifier.width(140.dp))
-        Text("Частота", Modifier.width(100.dp))
+        Text("Символ", Modifier.width(100.dp))
+        Text("Частота", Modifier.width(70.dp))
         Text("Код")
     }
 
@@ -110,8 +134,8 @@ fun CodesTable(result: HuffmanResult) {
         val code = result.codes.getValue(symbol)
 
         Row {
-            Text(symbolName, Modifier.width(140.dp))
-            Text(freq.toString(), Modifier.width(100.dp))
+            Text(symbolName, Modifier.width(100.dp))
+            Text(freq.toString(), Modifier.width(70.dp))
             Text(code, fontFamily = FontFamily.Monospace)
         }
     }
