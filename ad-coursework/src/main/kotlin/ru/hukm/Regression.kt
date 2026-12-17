@@ -13,37 +13,47 @@ class Regression(
     val correlation: Double,
     val determination: Double,
     val elasticity: Double,
-    val beta: Double,
+    val beta: Double
 ) {
-    fun predict(x: Double): Double = a0 + a1 * x
+    fun predict(x: Double): Double {
+        return a0 + a1 * x
+    }
 }
 
 fun regression(x: DoubleArray, y: DoubleArray): Regression {
     val m = x.size
-    val sumX = x.sum()
-    val sumY = y.sum()
-    val sumXX = x.sumOf { it * it }
-    val sumYY = y.sumOf { it * it }
-    val sumXY = x.indices.sumOf { x[it] * y[it] }
-    val a1 = (m * sumXY - sumX * sumY) / (m * sumXX - sumX * sumX)
+    var sumX = 0.0
+    var sumY = 0.0
+    var sumXX = 0.0
+    var sumYY = 0.0
+    var sumXY = 0.0
+    for (i in 0 until m) {
+        sumX += x[i]
+        sumY += y[i]
+        sumXX += x[i] * x[i]
+        sumYY += y[i] * y[i]
+        sumXY += x[i] * y[i]
+    }
+    val denom = m * sumXX - sumX * sumX
+    val a1 = (m * sumXY - sumX * sumY) / denom
     val a0 = (sumY - a1 * sumX) / m
-    val correlation = (m * sumXY - sumX * sumY) /
-        sqrt((m * sumXX - sumX * sumX) * (m * sumYY - sumY * sumY))
+    val correlation = (m * sumXY - sumX * sumY) / sqrt(denom * (m * sumYY - sumY * sumY))
+    val determination = correlation * correlation
+
     val meanX = sumX / m
     val meanY = sumY / m
-    val sx = sqrt(x.sumOf { (it - meanX) * (it - meanX) } / m)
-    val sy = sqrt(y.sumOf { (it - meanY) * (it - meanY) } / m)
-    return Regression(
-        m = m,
-        sumX = sumX,
-        sumY = sumY,
-        sumXX = sumXX,
-        sumXY = sumXY,
-        a0 = a0,
-        a1 = a1,
-        correlation = correlation,
-        determination = correlation * correlation,
-        elasticity = a1 * meanX / meanY,
-        beta = a1 * sx / sy,
-    )
+    var sumDx2 = 0.0
+    var sumDy2 = 0.0
+    for (i in 0 until m) {
+        val dx = x[i] - meanX
+        val dy = y[i] - meanY
+        sumDx2 += dx * dx
+        sumDy2 += dy * dy
+    }
+    val sx = sqrt(sumDx2 / m)
+    val sy = sqrt(sumDy2 / m)
+    val elasticity = a1 * meanX / meanY
+    val beta = a1 * sx / sy
+
+    return Regression(m, sumX, sumY, sumXX, sumXY, a0, a1, correlation, determination, elasticity, beta)
 }

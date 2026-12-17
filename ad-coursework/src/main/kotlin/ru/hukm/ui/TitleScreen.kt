@@ -1,24 +1,13 @@
 package ru.hukm.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.*
 
 @Composable
 fun TitleScreen(onTask: () -> Unit, onApp: () -> Unit, onExit: () -> Unit) {
@@ -26,13 +15,13 @@ fun TitleScreen(onTask: () -> Unit, onApp: () -> Unit, onExit: () -> Unit) {
         Column(
             Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Centered("МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ\nРОССИЙСКОЙ ФЕДЕРАЦИИ", 22.sp, FontWeight.Bold)
                 Centered("федеральное государственное бюджетное образовательное учреждение\nвысшего образования", 17.sp)
                 Centered("«Курганский государственный университет»", 18.sp, FontWeight.SemiBold)
-                Centered("Кафедра программного обеспечения автоматизированных систем", 18.sp, FontWeight.SemiBold)
+                Centered("Кафедра «Программная инженерия и информационная безопасность»", 18.sp, FontWeight.SemiBold)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Centered("КУРСОВАЯ РАБОТА", 38.sp, FontWeight.Bold)

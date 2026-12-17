@@ -2,62 +2,95 @@ package ru.hukm
 
 import java.io.File
 
-class SortData(val n: Int, val a: Double, val b: Double, val source: DoubleArray, val result: SortResult?)
+class SortData(
+    val n: Int,
+    val a: Double,
+    val b: Double,
+    val source: DoubleArray,
+    val result: SortResult?
+)
 
 fun saveSortData(file: File, data: SortData) {
-    val lines = mutableListOf(
-        "n=${data.n}",
-        "A=${data.a}",
-        "B=${data.b}",
-        "Исходный массив=${data.source.joinToString(";")}",
-    )
-    data.result?.let {
-        lines += "Время=${it.millis}"
-        lines += "Сравнения=${it.comparisons}"
-        lines += "Перестановки=${it.writes}"
-        lines += "Упорядоченный массив=${it.sorted.joinToString(";")}"
+    val lines = mutableListOf<String>()
+    lines.add("n=${data.n}")
+    lines.add("A=${data.a}")
+    lines.add("B=${data.b}")
+    lines.add("Исходный массив=${data.source.joinToString(";")}")
+    val result = data.result
+    if (result != null) {
+        lines.add("Время=${result.millis}")
+        lines.add("Сравнения=${result.comparisons}")
+        lines.add("Перестановки=${result.writes}")
+        lines.add("Упорядоченный массив=${result.sorted.joinToString(";")}")
     }
     file.writeText(lines.joinToString("\n"))
 }
 
 fun loadSortData(file: File): SortData {
     val values = readValues(file)
-    val result = values["Упорядоченный массив"]?.let {
-        SortResult(
-            sorted = parseArray(it),
-            millis = values.getValue("Время").toDouble(),
-            comparisons = values.getValue("Сравнения").toLong(),
-            writes = values.getValue("Перестановки").toLong(),
+    var result: SortResult? = null
+    val sortedText = values["Упорядоченный массив"]
+    if (sortedText != null) {
+        result = SortResult(
+            parseArray(sortedText),
+            values.getValue("Время").toDouble(),
+            values.getValue("Сравнения").toLong(),
+            values.getValue("Перестановки").toLong()
         )
     }
     return SortData(
-        n = values.getValue("n").toInt(),
-        a = values.getValue("A").toDouble(),
-        b = values.getValue("B").toDouble(),
-        source = parseArray(values.getValue("Исходный массив")),
-        result = result,
+        values.getValue("n").toInt(),
+        values.getValue("A").toDouble(),
+        values.getValue("B").toDouble(),
+        parseArray(values.getValue("Исходный массив")),
+        result
     )
 }
 
 fun saveObservations(file: File, observations: List<Observation>) {
-    file.writeText(
-        listOf(
-            "m=${observations.size}",
-            "n=${observations.joinToString(";") { it.n.toString() }}",
-            "Время=${observations.joinToString(";") { it.millis.toString() }}",
-        ).joinToString("\n"),
+    val sizes = mutableListOf<String>()
+    val times = mutableListOf<String>()
+    for (o in observations) {
+        sizes.add(o.n.toString())
+        times.add(o.millis.toString())
+    }
+    val lines = listOf(
+        "m=${observations.size}",
+        "n=${sizes.joinToString(";")}",
+        "Время=${times.joinToString(";")}"
     )
+    file.writeText(lines.joinToString("\n"))
 }
 
 fun loadObservations(file: File): List<Observation> {
     val values = readValues(file)
-    val sizes = values.getValue("n").split(";").map { it.toInt() }
+    val sizeParts = values.getValue("n").split(";")
     val times = parseArray(values.getValue("Время"))
-    return sizes.indices.map { Observation(sizes[it], times[it]) }
+    val list = mutableListOf<Observation>()
+    for (i in sizeParts.indices) {
+        list.add(Observation(sizeParts[i].toInt(), times[i]))
+    }
+    return list
 }
 
-private fun readValues(file: File): Map<String, String> =
-    file.readLines().filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=") }
+private fun readValues(file: File): Map<String, String> {
+    val map = mutableMapOf<String, String>()
+    for (line in file.readLines()) {
+        val eq = line.indexOf('=')
+        if (eq != -1) {
+            val key = line.substring(0, eq)
+            val value = line.substring(eq + 1)
+            map[key] = value
+        }
+    }
+    return map
+}
 
-private fun parseArray(text: String): DoubleArray =
-    if (text.isEmpty()) DoubleArray(0) else text.split(";").map { it.toDouble() }.toDoubleArray()
+private fun parseArray(text: String): DoubleArray {
+    val parts = text.split(";")
+    val result = DoubleArray(parts.size)
+    for (i in parts.indices) {
+        result[i] = parts[i].toDouble()
+    }
+    return result
+}
