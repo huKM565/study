@@ -2,7 +2,9 @@ package ru.hukm.ui
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.*
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
 
 fun main() = application {
     var taskOpen by remember { mutableStateOf(false) }
@@ -18,7 +20,11 @@ fun main() = application {
         state = rememberWindowState(width = 1100.dp, height = 720.dp)
     ) {
         Screen {
-            TitleScreen({ taskOpen = true }, { appOpen = true }, { exitApplication() })
+            TitleScreen(
+                onTask = { taskOpen = true },
+                onApp = { appOpen = true },
+                onExit = { exitApplication() }
+            )
         }
     }
     if (taskOpen) {
@@ -28,7 +34,12 @@ fun main() = application {
     }
     if (appOpen) {
         SubWindow("Сортировка данных", 1100, 640, { appOpen = false }) {
-            AppScreen({ sortOpen = true }, { versionsOpen = true }, { regressionOpen = true }, { appOpen = false })
+            AppScreen(
+                onSort = { sortOpen = true },
+                onVersions = { versionsOpen = true },
+                onRegression = { regressionOpen = true },
+                onExit = { appOpen = false }
+            )
         }
     }
     if (sortOpen) {
@@ -43,7 +54,10 @@ fun main() = application {
     }
     if (regressionOpen) {
         SubWindow("Уравнение связи", 1440, 900, { regressionOpen = false }) {
-            RegressionScreen({ theoryOpen = true }, { regressionOpen = false })
+            RegressionScreen(
+                onTheory = { theoryOpen = true },
+                onExit = { regressionOpen = false }
+            )
         }
     }
     if (theoryOpen) {

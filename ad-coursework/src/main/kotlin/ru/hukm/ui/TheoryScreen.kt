@@ -5,87 +5,87 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun TheoryScreen(onExit: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Title("Метод наименьших квадратов")
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Метод наименьших квадратов",
+            modifier = Modifier.fillMaxWidth(),
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             FormulaCard(
-                Modifier.weight(1f).fillMaxHeight(),
-                "S = Σ (yᵢ − ŷᵢ)² → min",
-                """
-                    где yᵢ — наблюдаемое значение эндогенной переменной;
-                    ŷᵢ — расчётное значение эндогенной переменной;
-                    i — номер наблюдения, i = 1, …, m;
-                    m — объём выборки.
-                """.trimIndent()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                formulas = "S = Σ (yᵢ − ŷᵢ)² → min",
+                notes = "где yᵢ — наблюдаемое значение;\nŷᵢ — расчётное значение;\ni = 1, …, m; m — объём выборки."
             )
             FormulaCard(
-                Modifier.weight(1f).fillMaxHeight(),
-                "ŷ = a₀ + a₁ · x",
-                """
-                    где ŷ — эндогенная переменная (время сортировки);
-                    x — экзогенная переменная, x = n² / 10⁶, так как T(n) = O(n²);
-                    a₀ — свободный коэффициент;
-                    a₁ — выборочный коэффициент.
-                """.trimIndent()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                formulas = "ŷ = a₀ + a₁ · x",
+                notes = "где ŷ — время сортировки;\nx = n² / 10⁶, так как T(n) = O(n²);\na₀ — свободный коэффициент;\na₁ — выборочный коэффициент."
             )
             FormulaCard(
-                Modifier.weight(1f).fillMaxHeight(),
-                "Sx = √( Σ (xᵢ − x̄)² / m )\nSy = √( Σ (yᵢ − ȳ)² / m )",
-                """
-                    где x̄ — среднее арифметическое значение выборки X;
-                    ȳ — среднее арифметическое значение выборки Y;
-                    m — объём выборки.
-                """.trimIndent()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                formulas = "Sx = √( Σ (xᵢ − x̄)² / m )\nSy = √( Σ (yᵢ − ȳ)² / m )",
+                notes = "где x̄ — среднее по X;\nȳ — среднее по Y;\nm — объём выборки."
             )
         }
-        Row(Modifier.fillMaxWidth().weight(1.1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1.1f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             FormulaCard(
-                Modifier.weight(1f).fillMaxHeight(),
-                """
-                    ∂S/∂a₀ = −2 · Σ (yᵢ − a₀ − a₁ · xᵢ) = 0
-                    ∂S/∂a₁ = −2 · Σ (yᵢ − a₀ − a₁ · xᵢ) · xᵢ = 0
-
-                    m · a₀ + a₁ · Σ xᵢ = Σ yᵢ
-                    a₀ · Σ xᵢ + a₁ · Σ xᵢ² = Σ xᵢ · yᵢ
-                """.trimIndent()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                formulas = "∂S/∂a₀ = −2 · Σ (yᵢ − a₀ − a₁ · xᵢ) = 0\n" +
+                    "∂S/∂a₁ = −2 · Σ (yᵢ − a₀ − a₁ · xᵢ) · xᵢ = 0\n\n" +
+                    "m · a₀ + a₁ · Σ xᵢ = Σ yᵢ\n" +
+                    "a₀ · Σ xᵢ + a₁ · Σ xᵢ² = Σ xᵢ · yᵢ"
             )
-            OutlinedCard(Modifier.weight(1f).fillMaxHeight()) {
-                Column(
-                    Modifier.fillMaxSize().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("r = ", fontSize = 17.sp)
-                        Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("m · Σ xᵢ · yᵢ − Σ xᵢ · Σ yᵢ", fontSize = 16.sp)
-                            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.onSurface)
-                            Text("√((m · Σ xᵢ² − (Σ xᵢ)²) · (m · Σ yᵢ² − (Σ yᵢ)²))", fontSize = 16.sp)
-                        }
-                    }
-                    Text("R² = r²", fontSize = 18.sp)
-                }
+            FormulaCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                formulas = "r = (m · Σ xᵢyᵢ − Σ xᵢ · Σ yᵢ) /\n" +
+                    "√((m · Σ xᵢ² − (Σ xᵢ)²) · (m · Σ yᵢ² − (Σ yᵢ)²))\n\n" +
+                    "R² = r²"
+            )
+            FormulaCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                formulas = "x̄ = Σ xᵢ / m,   ȳ = Σ yᵢ / m\n\nЭ = a₁ · x̄ / ȳ\n\nβ = a₁ · Sx / Sy"
+            )
+        }
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Δ = t(0,975; m − 2) · Sy / √m     y = a₀ + a₁ · x ± Δ",
+                    textAlign = TextAlign.Center,
+                    fontSize = 18.sp
+                )
+                Text(
+                    text = "Доверительная вероятность 95 %, α = 0,05, число степеней свободы f = m − 2.",
+                    textAlign = TextAlign.Center,
+                    fontSize = 15.sp
+                )
             }
-            FormulaCard(
-                Modifier.weight(1f).fillMaxHeight(),
-                """
-                    x̄ = Σ xᵢ / m,   ȳ = Σ yᵢ / m
-
-                    Э = a₁ · x̄ / ȳ
-
-                    β = a₁ · Sx / Sy
-                """.trimIndent()
-            )
         }
-        Text("Δ = t(0,975; m − 2) · Sy / √m.\n" +
-            "Доверительная вероятность 95 %, α = 0,05, f = m − 2; y = a₀ + a₁ · x ± Δ.",
-            Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 16.sp)
-        OutlinedButton(onExit, Modifier.fillMaxWidth().height(52.dp)) { Text("Выход") }
+        OutlinedButton(onExit, Modifier.fillMaxWidth().height(52.dp)) {
+            Text("Выход")
+        }
     }
 }
 
@@ -93,12 +93,14 @@ fun TheoryScreen(onExit: () -> Unit) {
 private fun FormulaCard(modifier: Modifier, formulas: String, notes: String = "") {
     OutlinedCard(modifier) {
         Column(
-            Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(formulas, textAlign = TextAlign.Center, fontSize = 18.sp, lineHeight = 26.sp)
-            if (notes.isNotEmpty()) Text(notes, Modifier.fillMaxWidth(), fontSize = 15.sp, lineHeight = 21.sp)
+            if (notes.isNotEmpty()) {
+                Text(notes, Modifier.fillMaxWidth(), fontSize = 15.sp, lineHeight = 21.sp)
+            }
         }
     }
 }

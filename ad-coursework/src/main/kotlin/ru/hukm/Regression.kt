@@ -22,19 +22,13 @@ class Regression(
     val student: Double,
     val delta: Double
 ) {
-    fun predict(x: Double): Double {
-        return a0 + a1 * x
-    }
+    fun predict(x: Double) = a0 + a1 * x
 }
+
+val studentTable = doubleArrayOf(2.306, 2.262, 2.228, 2.201, 2.179, 2.160)
 
 fun regression(x: DoubleArray, y: DoubleArray): Regression {
     val m = x.size
-    require(m == y.size && m in MIN_REGRESSION_SAMPLE..MAX_REGRESSION_SAMPLE) {
-        "Для расчёта требуется $SAMPLE_RANGE пар наблюдений."
-    }
-    require(x.all { it.isFinite() } && y.all { it.isFinite() }) {
-        "Наблюдения должны содержать только конечные числа."
-    }
     var sumX = 0.0
     var sumY = 0.0
     var sumXX = 0.0
@@ -47,32 +41,42 @@ fun regression(x: DoubleArray, y: DoubleArray): Regression {
     }
     val meanX = sumX / m
     val meanY = sumY / m
-    var sumDx2 = 0.0
-    var sumDy2 = 0.0
-    var sumDxDy = 0.0
+    var dx2 = 0.0
+    var dy2 = 0.0
+    var dxdy = 0.0
     for (i in 0 until m) {
         val dx = x[i] - meanX
         val dy = y[i] - meanY
-        sumDx2 += dx * dx
-        sumDy2 += dy * dy
-        sumDxDy += dx * dy
+        dx2 += dx * dx
+        dy2 += dy * dy
+        dxdy += dx * dy
     }
-    require(x.any { it != x[0] } && sumDx2.isFinite() && sumDx2 > 0) {
-        "Для регрессии нужны разные значения размера массива."
-    }
-    val sx = sqrt(sumDx2 / m)
-    val sy = if (y.all { it == y[0] }) 0.0 else sqrt(sumDy2 / m)
-    val a1 = if (sy == 0.0) 0.0 else sumDxDy / sumDx2
+    val sx = sqrt(dx2 / m)
+    val sy = sqrt(dy2 / m)
+    val a1 = dxdy / dx2
     val a0 = meanY - a1 * meanX
-    val correlation = if (sy == 0.0) Double.NaN else
-        (sumDxDy / sqrt(sumDx2) / sqrt(sumDy2)).coerceIn(-1.0, 1.0)
-    val determination = correlation * correlation
-    val elasticity = a1 * meanX / meanY
-    val beta = a1 * sx / sy
-    val degreesOfFreedom = m - 2
-    val student = student95(degreesOfFreedom)
-    val delta = student * sy / sqrt(m.toDouble())
-
-    return Regression(m, sumX, sumY, sumXX, sumXY, a0, a1, correlation, determination, elasticity, beta,
-        meanX, meanY, sx, sy, degreesOfFreedom, student, delta)
+    val r = dxdy / sqrt(dx2 * dy2)
+    val f = m - 2
+    val t = studentTable[f - 8]
+    val delta = t * sy / sqrt(m.toDouble())
+    return Regression(
+        m = m,
+        sumX = sumX,
+        sumY = sumY,
+        sumXX = sumXX,
+        sumXY = sumXY,
+        a0 = a0,
+        a1 = a1,
+        correlation = r,
+        determination = r * r,
+        elasticity = a1 * meanX / meanY,
+        beta = a1 * sx / sy,
+        meanX = meanX,
+        meanY = meanY,
+        sx = sx,
+        sy = sy,
+        degreesOfFreedom = f,
+        student = t,
+        delta = delta
+    )
 }
