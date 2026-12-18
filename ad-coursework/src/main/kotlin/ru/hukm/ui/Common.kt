@@ -13,7 +13,6 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
-import java.util.Locale
 
 @Composable
 fun Screen(content: @Composable () -> Unit) {
@@ -109,7 +108,7 @@ fun ArrayTable(title: String, values: DoubleArray?, modifier: Modifier = Modifie
 }
 
 fun format(value: Double, digits: Int): String {
-    return String.format(Locale.US, "%.${digits}f", value).replace('.', ',')
+    return String.format("%.${digits}f", value).replace('.', ',')
 }
 
 fun parseNumber(text: String): Double? {
